@@ -1,0 +1,66 @@
+!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Baglung 3D – Driving Demo</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9ec8e8;font-family:system-ui,sans-serif}
+#hud{position:fixed;top:10px;left:10px;z-index:2;color:white;background:#17202acc;padding:10px 13px;border-radius:12px;font-size:14px}
+#controls{position:fixed;bottom:18px;left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.pad{display:flex;gap:10px;align-items:end}
+button{pointer-events:auto;border:0;border-radius:15px;background:#17202acc;color:#fff;font-size:19px;font-weight:700;min-width:58px;min-height:58px;touch-action:none}
+#gas{background:#b4232f}#brake{background:#27364a}
+#hint{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:2;color:white;background:#17202acc;padding:7px 10px;border-radius:10px;font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="hud"><b>BAGLUNG 3D</b><br><span id="speed">Speed: 0 km/h</span><br><span id="color">Car: Black Lamborghini</span></div>
+<div id="hint">◀ ▶ घुमाउनुहोस् · GAS चलाउनुहोस् · BRAKE रोक्नुहोस्</div>
+<div id="controls">
+ <div class="pad"><button id="left">◀</button><button id="right">▶</button></div>
+ <div class="pad"><button id="colorBtn">रङ</button><button id="brake">BRAKE</button><button id="gas">GAS</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9ec8e8); scene.fog=new THREE.Fog(0x9ec8e8,65,230);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x64734c,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-30,60,20);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const green=mat(0x56834d),road=mat(0x33383d),white=mat(0xffffff),rock=mat(0x777b79);
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),green);ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
+// winding valley road
+const pts=[new THREE.Vector3(0,0,55),new THREE.Vector3(0,0,30),new THREE.Vector3(5,0,8),new THREE.Vector3(2,0,-15),new THREE.Vector3(-5,0,-38),new THREE.Vector3(2,0,-70),new THREE.Vector3(10,0,-105),new THREE.Vector3(0,0,-145)];
+const curve=new THREE.CatmullRomCurve3(pts);
+const roadGeo=new THREE.TubeGeometry(curve,180,5,8,false);const roadMesh=new THREE.Mesh(roadGeo,road);roadMesh.scale.y=.12;roadMesh.position.y=.05;scene.add(roadMesh);
+// road edge/center markers
+for(let i=0;i<90;i++){let p=curve.getPoint(i/90);let dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,1.5),white);dash.position.set(p.x,.16,p.z);scene.add(dash)}
+// hills and simple houses
+for(let i=0;i<38;i++){let side=i%2?1:-1,z= -130+Math.random()*190;let x=side*(18+Math.random()*45);let h=10+Math.random()*32;let hill=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*18,h,5),mat(i%3?0x65845a:0x778b68));hill.position.set(x,h/2-1,z);scene.add(hill)}
+for(let i=0;i<13;i++){let p=curve.getPoint(.08+i*.065);let side=i%2?1:-1;let house=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(5,3.5,4),mat(0xe0d0b4));body.position.y=1.8;house.add(body);let roof=new THREE.Mesh(new THREE.ConeGeometry(3.8,2,4),mat(0x8a3932));roof.rotation.y=Math.PI/4;roof.position.y=4.4;house.add(roof);house.position.set(p.x+side*(11+Math.random()*5),0,p.z);scene.add(house)}
+// bridge across a small river
+let river=new THREE.Mesh(new THREE.BoxGeometry(90,.12,7),mat(0x368eb4));river.position.set(-15,-.05,-48);scene.add(river);
+let bridge=new THREE.Mesh(new THREE.BoxGeometry(18,.6,8),mat(0x777777));bridge.position.set(-4,.25,-48);scene.add(bridge);
+// car group, simplified sports-car model
+const car=new THREE.Group();const bodyMat=mat(0x111111),glass= new THREE.MeshStandardMaterial({color:0x263b4b,metalness:.4,roughness:.25});
+let base=new THREE.Mesh(new THREE.BoxGeometry(2.5,.65,4.6),bodyMat);base.position.y=.85;car.add(base);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.65,2),glass);cabin.position.set(0,1.48,-.25);car.add(cabin);
+let nose=new THREE.Mesh(new THREE.BoxGeometry(2.35,.25,1.2),bodyMat);nose.position.set(0,.72,1.7);car.add(nose);
+for(let x of [-1.25,1.25])for(let z of [-1.45,1.45]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,16),mat(0x111111));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);car.add(w)}
+car.position.set(0,0,35);scene.add(car);
+let speed=0,steer=0,red=false;const pressed={};
+function bind(id,key){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();pressed[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>pressed[key]=false))}
+bind('gas','gas');bind('brake','brake');bind('left','left');bind('right','right');
+document.getElementById('colorBtn').onclick=()=>{red=!red;bodyMat.color.setHex(red?0xc51e2b:0x111111);document.getElementById('color').textContent='Car: '+(red?'Red':'Black')+' Lamborghini'};
+function update(){requestAnimationFrame(update);if(pressed.gas)speed=Math.min(speed+.012,.65);else if(pressed.brake)speed=Math.max(speed-.025,0);else speed*=.992;
+if(pressed.left)steer=Math.min(steer+.025,.55);else if(pressed.right)steer=Math.max(steer-.025,-.55);else steer*=.92;
+car.rotation.y+=steer*speed*.11;car.position.x+=Math.sin(car.rotation.y)*speed;car.position.z-=Math.cos(car.rotation.y)*speed;
+let target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*3,5.8,car.position.z+Math.cos(car.rotation.y)*9);
+camera.position.lerp(target,.09);camera.lookAt(car.position.x,1,car.position.z-4);
+document.getElementById('speed').textContent='Speed: '+Math.round(speed*150)+' km/h';
+renderer.render(scene,camera)}
+update();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
